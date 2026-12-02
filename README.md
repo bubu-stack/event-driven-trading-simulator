@@ -1,9 +1,9 @@
 # Event-Driven Trading Simulator
 
 A Python-based electronic market simulator under development. Stage 1
-implements a validated order lifecycle, while later stages will introduce
-order-book execution, trading strategies, risk controls and performance
-evaluation.
+implements a validated order lifecycle, while Stage 2 adds a limit order book
+with price levels, FIFO queues, order cancellation and market-depth snapshots.
+
 
 ## Project objective
 
@@ -37,6 +37,19 @@ stock-price predictions.
 - Protection against invalid order transitions
 - Automated unit tests
 
+### Stage 2: Limit order book
+
+- Price-level organisation for bids and asks
+- FIFO order queues at each price
+- Highest bid and lowest ask tracking
+- Spread calculation
+- Order lookup and cancellation by order ID
+- Duplicate order-ID protection
+- Symbol consistency validation
+- Aggregated market-depth snapshots
+- Remaining-quantity-aware depth calculation
+- Automated unit tests
+
 ## Order lifecycle
 
 An order begins with the `NEW` status.
@@ -52,10 +65,12 @@ Hedge/
 ├── backtest/
 ├── exchange/
 │   └── order.py
+│   └── order_book.py
 ├── risk/
 ├── strategies/
 ├── tests/
 │   └── test_order.py
+│   └── test_order_book.py
 ├── main.py
 └── README.md
 ```
@@ -87,8 +102,11 @@ ruff check .
 
 ## Test status
 
-Stage 1 currently contains 17 passing tests covering order creation,
-validation, fills, remaining quantities, status transitions and cancellation.
+The project currently contains 41 passing tests:
+
+- 17 tests covering the Stage 1 order lifecycle
+- 24 tests covering the Stage 2 limit order book and market-depth snapshots
+
 
 ## Planned development
 
