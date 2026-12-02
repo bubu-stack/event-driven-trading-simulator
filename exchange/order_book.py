@@ -212,3 +212,25 @@ class LimitOrderBook:
             del levels[price]
 
         return order
+
+    def remove_filled_order(self, order_id: str) -> Order:
+        order = self._orders.get(order_id)
+
+        if order is None:
+            raise ValueError(f"Order ID {order_id} is not present in the book.")
+
+        if order.status is not OrderStatus.FILLED:
+            raise ValueError("Only filled orders can be removed this way.")
+
+        side, price = self._order_locations.pop(order_id)
+        levels = self._bids if side is Side.BUY else self._asks
+        level = levels[price]
+
+        level.remove_order(order_id)
+
+        if level.is_empty:
+            del levels[price]
+
+        del self._orders[order_id]
+
+        return order

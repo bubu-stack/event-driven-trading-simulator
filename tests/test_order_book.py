@@ -391,3 +391,46 @@ def test_depth_snapshot_updates_after_cancellation() -> None:
             order_count=1,
         ),
     )
+
+def test_remove_filled_order_from_book() -> None:
+    book = LimitOrderBook(symbol="AAPL")
+
+    order = Order(
+        order_id="ORD-FILLED-001",
+        symbol="AAPL",
+        side=Side.BUY,
+        order_type=OrderType.LIMIT,
+        quantity=100,
+        price=Decimal("225.00"),
+    )
+
+    book.add_order(order)
+    order.record_fill(100)
+
+    removed_order = book.remove_filled_order("ORD-FILLED-001")
+
+    assert removed_order is order
+    assert removed_order.status is OrderStatus.FILLED
+    assert book.order_count == 0
+    assert book.best_bid is None
+
+
+def test_reject_removing_unfilled_order() -> None:
+    book = LimitOrderBook(symbol="AAPL")
+
+    order = Order(
+        order_id="ORD-OPEN-001",
+        symbol="AAPL",
+        side=Side.BUY,
+        order_type=OrderType.LIMIT,
+        quantity=100,
+        price=Decimal("225.00"),
+    )
+
+    book.add_order(order)
+
+    with pytest.raises(
+        ValueError,
+        match="Only filled orders can be removed this way.",
+    ):
+        book.remove_filled_order("ORD-OPEN-001")
