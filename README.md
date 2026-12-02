@@ -1,9 +1,9 @@
 # Event-Driven Trading Simulator
 
 A Python-based electronic market simulator under development. Stage 1
-implements a validated order lifecycle, while Stage 2 adds a limit order book
-with price levels, FIFO queues, order cancellation and market-depth snapshots.
-
+implements a validated order lifecycle, Stage 2 adds a limit order book with
+price levels and market-depth snapshots, and Stage 3 adds price-time-priority
+matching and trade records.
 
 ## Project objective
 
@@ -50,6 +50,18 @@ stock-price predictions.
 - Remaining-quantity-aware depth calculation
 - Automated unit tests
 
+### Stage 3: Matching engine
+
+- Trade-record creation
+- Limit-order crossing logic
+- Execution at the resting order's price
+- Price priority across different levels
+- FIFO priority at the same price
+- Partial fills across multiple resting orders
+- Removal of fully filled resting orders
+- Placement of unfilled limit-order remainder into the book
+- Automated unit tests
+
 ## Order lifecycle
 
 An order begins with the `NEW` status.
@@ -58,17 +70,34 @@ A partial execution changes it to `PARTIALLY_FILLED`. When the full quantity
 has executed, it becomes `FILLED`. A new or partially filled order may also be
 cancelled, causing it to become `CANCELLED`.
 
+## Matching behaviour
+
+A buy limit order matches a sell order when the buy price is greater than or
+equal to the best available ask. A sell limit order matches a buy order when
+the sell price is less than or equal to the best available bid.
+
+Trades execute at the resting order's price. Better prices are matched first,
+followed by FIFO order priority when multiple orders have the same price.
+
+If a limit order is only partially matched, its remaining quantity rests in the
+order book. Cash balances, reserved funds, refunds and trading fees are outside
+the current matching-engine scope and are planned for later stages.
+
 ## Project structure
 
 ```text
 Hedge/
 ├── backtest/
 ├── exchange/
+│   └── __init__.py
+│   └── matching_engine.py
 │   └── order.py
 │   └── order_book.py
 ├── risk/
 ├── strategies/
 ├── tests/
+│   └── __init__.py
+│   └── test_matching_engine.py
 │   └── test_order.py
 │   └── test_order_book.py
 ├── main.py
@@ -102,10 +131,9 @@ ruff check .
 
 ## Test status
 
-The project currently contains 41 passing tests:
-
-- 17 tests covering the Stage 1 order lifecycle
-- 24 tests covering the Stage 2 limit order book and market-depth snapshots
+Stage 3 currently contains 53 passing tests covering order validation, order
+book behaviour, price levels, FIFO priority, cancellation, trade creation,
+partial fills, multi-level matching and non-crossing orders.
 
 
 ## Planned development
