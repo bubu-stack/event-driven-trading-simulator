@@ -1,7 +1,8 @@
 from decimal import Decimal
 
-from backtest.metrics import summarise_trades
+from backtest.metrics import summarise_portfolio, summarise_trades
 from exchange.matching_engine import Trade
+from risk.account import Account
 
 
 def make_trade(
@@ -40,3 +41,40 @@ def test_summarise_empty_trades() -> None:
     assert summary.total_quantity == 0
     assert summary.total_notional == Decimal(0)
     assert summary.average_price is None
+
+def test_summarise_portfolio() -> None:
+    account = Account(
+        cash_balance=Decimal(9000),
+        positions={"AAPL": 10},
+    )
+
+    summary = summarise_portfolio(
+        account=account,
+        initial_cash=Decimal(10000),
+        marks={"AAPL": Decimal(110)},
+    )
+
+    assert summary.cash_balance == Decimal(9000)
+    assert summary.holdings_value == Decimal(1100)
+    assert summary.equity == Decimal(10100)
+    assert summary.return_fraction == Decimal("0.01")
+    assert summary.return_percent == Decimal(1)
+    assert summary.positions == {"AAPL": 10}
+
+
+def test_summarise_portfolio_requires_valuation_price() -> None:
+    account = Account(
+        cash_balance=Decimal(9000),
+        positions={"AAPL": 10},
+    )
+
+    try:
+        summarise_portfolio(
+            account=account,
+            initial_cash=Decimal(10000),
+            marks={},
+        )
+    except ValueError as error:
+        assert "AAPL" in str(error)
+    else:
+        raise AssertionError("Expected a missing-price error")
