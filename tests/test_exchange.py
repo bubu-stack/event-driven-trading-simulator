@@ -1,5 +1,7 @@
 from decimal import Decimal
 
+import pytest
+
 from exchange.exchange import Exchange
 from exchange.matching_engine import MatchingEngine
 from exchange.order import Order, OrderType, Side
@@ -13,10 +15,11 @@ def make_order(
     side: Side,
     quantity: int,
     price: Decimal,
+    symbol: str = "AAPL",
 ) -> Order:
     return Order(
         order_id=order_id,
-        symbol="AAPL",
+        symbol=symbol,
         side=side,
         order_type=OrderType.LIMIT,
         quantity=quantity,
@@ -107,3 +110,102 @@ def test_cancel_order_releases_remaining_reservation() -> None:
 
     assert account.reserved_cash == Decimal(0)
     assert account.available_cash == Decimal(10000)
+
+def test_rejected_order_releases_reservation() -> None:
+    exchange = make_exchange()
+    account = Account(cash_balance=Decimal(10000))
+
+    order = make_order(
+        order_id="BUY-001",
+        side=Side.BUY,
+        quantity=5,
+        price=Decimal(100),
+        symbol="MSFT",
+    )
+
+    with pytest.raises(ValueError):
+        exchange.submit_order(order, account)
+
+    assert account.reserved_cash == Decimal(0)
+    assert account.available_cash == Decimal(10000)
+
+
+def test_insufficient_cash_is_rejected_before_matching() -> None:
+    exchange = make_exchange()
+    account = Account(cash_balance=Decimal(100))
+
+    order = make_order(
+        order_id="BUY-001",
+        side=Side.BUY,
+        quantity=5,
+        price=Decimal(100),
+    )
+
+    with pytest.raises(ValueError, match="Insufficient available cash"):
+        exchange.submit_order(order, account)
+
+    assert account.reserved_cash == Decimal(0)
+
+
+def test_partial_fill_preserves_remaining_sell_reservation() -> None:
+    exchange = make_exchange()
+
+    buyer = Account(cash_balance=Decimal(10000))
+    seller = Account(
+        cash_balance=Decimal(1000),
+        positions={"AAPL": 10},
+    )
+
+    sell_order = make_order(
+        order_id="SELL-001",
+        side=Side.SELL,
+        quantity=10,
+        price=Decimal(100),
+    )
+
+    buy_order = make_order(
+        order_id="BUY-001",
+        side=Side.BUY,
+        quantity=4,
+        price=Decimal(105),
+    )
+
+    exchange.submit_order(sell_order, seller)
+    trades = exchange.submit_order(buy_order, buyer)
+
+    assert len(trades) == 1
+    assert seller.position("AAPL") == 6
+    assert seller.reserved_position("AAPL") == 6
+    assert seller.available_position("AAPL") == 0
+
+
+def test_cancel_after_partial_fill_releases_remaining_reservation() -> None:
+    exchange = make_exchange()
+
+    buyer = Account(cash_balance=Decimal(10000))
+    seller = Account(
+        cash_balance=Decimal(1000),
+        positions={"AAPL": 10},
+    )
+
+    sell_order = make_order(
+        order_id="SELL-001",
+        side=Side.SELL,
+        quantity=10,
+        price=Decimal(100),
+    )
+
+    buy_order = make_order(
+        order_id="BUY-001",
+        side=Side.BUY,
+        quantity=4,
+        price=Decimal(105),
+    )
+
+    exchange.submit_order(sell_order, seller)
+    exchange.submit_order(buy_order, buyer)
+    exchange.cancel_order("SELL-001")
+
+    assert seller.position("AAPL") == 6
+    assert seller.reserved_position("AAPL") == 0
+    assert seller.available_position("AAPL") == 6

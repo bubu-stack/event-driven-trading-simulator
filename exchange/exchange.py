@@ -23,7 +23,11 @@ class Exchange:
     ) -> tuple[Trade, ...]:
         self._risk_manager.accept_order(order, account)
 
-        trades = self._matching_engine.process_order(order)
+        try:
+            trades = self._matching_engine.process_order(order)
+        except Exception:
+            self._risk_manager.release_order(order.order_id)
+            raise
 
         for trade in trades:
             self._risk_manager.settle_trade(trade)
