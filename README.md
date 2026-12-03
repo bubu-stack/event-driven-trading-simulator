@@ -3,7 +3,8 @@
 A Python-based electronic market simulator under development. Stage 1
 implements a validated order lifecycle, Stage 2 adds a limit order book with
 price levels and market-depth snapshots, and Stage 3 adds price-time-priority
-matching and trade records.
+matching and trade records. Stage 4 adds pre-trade risk controls, portfolio 
+accounting and immediate trade settlement.
 
 ## Project objective
 
@@ -60,6 +61,20 @@ stock-price predictions.
 - Partial fills across multiple resting orders
 - Removal of fully filled resting orders
 - Placement of unfilled limit-order remainder into the book
+- Automated unit tests
+
+### Stage 4: Risk controls and portfolio accounting
+
+- Account cash-balance tracking
+- Position and holdings tracking
+- Buy-order cash reservations
+- Sell-order quantity reservations
+- Immediate trade settlement
+- Price-improvement release
+- Reservation release after cancellation
+- Risk validation before order matching
+- Exchange-level integration of risk checks, matching and settlement
+- Reservation rollback when matching fails
 - Automated unit tests
 
 ## Order lifecycle
