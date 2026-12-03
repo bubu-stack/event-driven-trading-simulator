@@ -86,35 +86,43 @@ has executed, it becomes `FILLED`. A new or partially filled order may also be
 cancelled, causing it to become `CANCELLED`.
 
 ## Matching behaviour
-
-A buy limit order matches a sell order when the buy price is greater than or
-equal to the best available ask. A sell limit order matches a buy order when
-the sell price is less than or equal to the best available bid.
-
-Trades execute at the resting order's price. Better prices are matched first,
+A buy limit order matches a sell order when the buy price is greater than or equal
+to the best available ask. A sell limit order matches a buy order when the sell 
+price is less than or equal to the best available bid.
+Trades execute at the resting order's price. Better prices are matched first, 
 followed by FIFO order priority when multiple orders have the same price.
+If a limit order is only partially matched, its remaining quantity rests in the order book.
 
-If a limit order is only partially matched, its remaining quantity rests in the
-order book. Cash balances, reserved funds, refunds and trading fees are outside
-the current matching-engine scope and are planned for later stages.
+The matching engine itself only creates trades and updates order state. 
+Stage 4's risk and exchange layers manage cash balances, reservations, settlement 
+and cancellation releases. Trading fees remain planned for Stage 7.
 
 ## Project structure
 
 ```text
 Hedge/
 ├── backtest/
-├── exchange/
 │   └── __init__.py
-│   └── matching_engine.py
-│   └── order.py
+├── exchange/
+│   ├── __init__.py
+│   ├── exchange.py
+│   ├── matching_engine.py
+│   ├── order.py
 │   └── order_book.py
 ├── risk/
+│   ├── __init__.py
+│   ├── account.py
+│   └── risk_manager.py
 ├── strategies/
-├── tests/
 │   └── __init__.py
-│   └── test_matching_engine.py
-│   └── test_order.py
-│   └── test_order_book.py
+├── tests/
+│   ├── __init__.py
+│   ├── test_account.py
+│   ├── test_exchange.py
+│   ├── test_matching_engine.py
+│   ├── test_order.py
+│   ├── test_order_book.py
+│   └── test_risk_manager.py
 ├── main.py
 └── README.md
 ```
@@ -146,16 +154,13 @@ ruff check .
 
 ## Test status
 
-Stage 3 currently contains 53 passing tests covering order validation, order
-book behaviour, price levels, FIFO priority, cancellation, trade creation,
-partial fills, multi-level matching and non-crossing orders.
+The project currently has 73 passing tests covering order validation, 
+order-book behaviour, matching, FIFO priority, account balances, reservations, 
+settlement, cancellation release, rollback and exchange integration.
 
 
 ## Planned development
 
-- Stage 2: Limit order book
-- Stage 3: Price-time-priority matching engine
-- Stage 4: Pre-trade risk controls
 - Stage 5: Event-driven strategies and backtesting
 - Stage 6: Evaluation dashboard
 - Stage 7: Fees, slippage, latency and realistic execution
