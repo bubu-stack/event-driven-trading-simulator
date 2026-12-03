@@ -98,3 +98,94 @@ class Account:
             return
 
         raise ValueError(f"Order ID {order_id} has no reservation.")
+
+    def settle_fill(
+        self,
+        order: Order,
+        execution_price: Decimal,
+        quantity: int,
+    ) -> None:
+        if quantity <= 0:
+            raise ValueError("Fill quantity must be positive.")
+
+        if execution_price <= 0:
+            raise ValueError("Execution price must be positive.")
+
+        if order.price is None:
+            raise ValueError("Limit order must have a price.")
+
+        if order.side is Side.BUY:
+            reserved_cash = self._cash_reservations.get(order.order_id)
+
+            if reserved_cash is None:
+                raise ValueError("Buy order has no cash reservation.")
+
+            if execution_price > order.price:
+                raise ValueError(
+                    "Buy execution price cannot exceed the limit price."
+                )
+
+            reserved_for_fill = order.price * quantity
+
+            if reserved_for_fill > reserved_cash:
+                raise ValueError(
+                    "Fill quantity exceeds the reserved buy quantity."
+                )
+
+            actual_cost = execution_price * quantity
+
+            self.cash_balance -= actual_cost
+            self.positions[order.symbol] = (
+                self.position(order.symbol) + quantity
+            )
+
+            remaining_reserved_cash = reserved_cash - reserved_for_fill
+
+            if remaining_reserved_cash == Decimal(0):
+                del self._cash_reservations[order.order_id]
+            else:
+                self._cash_reservations[order.order_id] = (
+                    remaining_reserved_cash
+                )
+
+            return
+
+        reserved_position = self._sell_reservations.get(order.order_id)
+
+        if reserved_position is None:
+            raise ValueError("Sell order has no position reservation.")
+
+        reserved_symbol, reserved_quantity = reserved_position
+
+        if reserved_symbol != order.symbol:
+            raise ValueError("Reserved symbol does not match the order.")
+
+        if execution_price < order.price:
+            raise ValueError(
+                "Sell execution price cannot be below the limit price."
+            )
+
+        if quantity > reserved_quantity:
+            raise ValueError(
+                "Fill quantity exceeds the reserved sell quantity."
+            )
+
+        if quantity > self.position(order.symbol):
+            raise ValueError("Fill quantity exceeds the current position.")
+
+        actual_proceeds = execution_price * quantity
+
+        self.positions[order.symbol] = (
+            self.position(order.symbol) - quantity
+        )
+        self.cash_balance += actual_proceeds
+
+        remaining_reserved_quantity = reserved_quantity - quantity
+
+        if remaining_reserved_quantity == 0:
+            del self._sell_reservations[order.order_id]
+        else:
+            self._sell_reservations[order.order_id] = (
+                order.symbol,
+                remaining_reserved_quantity,
+            )
