@@ -90,7 +90,7 @@ stock-price predictions.
 - Combined backtest result with trades and portfolio summary
 - Automated unit tests
 
-## Stage 6: Evaluation dashboard
+### Stage 6: Evaluation dashboard
 
 - Read-only dashboard for backtest results
 - Self-contained HTML report
