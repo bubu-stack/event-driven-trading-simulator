@@ -90,6 +90,15 @@ stock-price predictions.
 - Combined backtest result with trades and portfolio summary
 - Automated unit tests
 
+## Stage 6: Evaluation dashboard
+
+- Read-only dashboard for backtest results
+- Self-contained HTML report
+- Trade execution and portfolio metrics
+- Portfolio equity, return, cash and holdings display
+- Current position reporting
+- Automated dashboard tests
+
 ## Order lifecycle
 
 An order begins with the `NEW` status.
