@@ -176,14 +176,34 @@ ruff check .
 
 ## Test status
 
-The project currently has 83 passing tests covering order validation,
-order-book behaviour, matching, FIFO priority, account balances,
-reservations, settlement, cancellation release, rollback, exchange
-integration, market events, strategies, backtesting and performance metrics.
+The project currently has 86 passing tests covering order validation, order-book
+behaviour, matching, FIFO priority, account balances, reservations, settlement, 
+cancellation release, rollback, exchange integration, event-driven backtesting, 
+portfolio metrics and dashboard rendering.
+
+## Evaluation dashboard
+
+Stage 6 adds a read-only evaluation layer that converts backtest results into a 
+self-contained HTML report.
+
+The dashboard displays:
+
+- executed trade count and quantity
+- average execution price
+- portfolio equity and return
+- cash balance and reservations
+- holdings value
+- current positions
+
+Generate the dashboard with:
+
+```powershell
+python generate_dashboard.py
+```
+![Backtest evaluation dashboard](docs/assets/evaluation-dashboard.png)
 
 ## Planned development
 
-- Stage 6: Evaluation dashboard
 - Stage 7: Fees, slippage, latency and realistic execution
 - Stage 8: Optional C++ performance extension
 - Stage 9: Optional data or machine-learning extension
