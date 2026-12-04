@@ -4,7 +4,8 @@ A Python-based electronic market simulator under development. Stage 1
 implements a validated order lifecycle, Stage 2 adds a limit order book with
 price levels and market-depth snapshots, and Stage 3 adds price-time-priority
 matching and trade records. Stage 4 adds pre-trade risk controls, portfolio 
-accounting and immediate trade settlement.
+accounting and immediate trade settlement. Stage 5 adds event-driven market events, 
+reusable trading strategies, backtesting and portfolio-performance metrics.
 
 ## Project objective
 
@@ -77,6 +78,18 @@ stock-price predictions.
 - Reservation rollback when matching fails
 - Automated unit tests
 
+### Stage 5: Event-driven strategies and backtesting
+
+- Timestamped market-event model
+- Strategy interface for generating orders
+- Buy-and-hold strategy
+- Event-driven backtest engine
+- Chronological event processing
+- Trade execution metrics
+- Portfolio valuation and return metrics
+- Combined backtest result with trades and portfolio summary
+- Automated unit tests
+
 ## Order lifecycle
 
 An order begins with the `NEW` status.
@@ -102,7 +115,11 @@ and cancellation releases. Trading fees remain planned for Stage 7.
 ```text
 Hedge/
 ├── backtest/
-│   └── __init__.py
+│   ├── backtest/
+│   ├── __init__.py
+│   ├── engine.py
+│   ├── events.py
+│   └── metrics.py
 ├── exchange/
 │   ├── __init__.py
 │   ├── exchange.py
@@ -114,7 +131,8 @@ Hedge/
 │   ├── account.py
 │   └── risk_manager.py
 ├── strategies/
-│   └── __init__.py
+│   ├── __init__.py
+│   └── buy_and_hold.py
 ├── tests/
 │   ├── __init__.py
 │   ├── test_account.py
@@ -122,7 +140,11 @@ Hedge/
 │   ├── test_matching_engine.py
 │   ├── test_order.py
 │   ├── test_order_book.py
-│   └── test_risk_manager.py
+│   ├── test_risk_manager.py
+│   ├── test_backtest_engine.py
+│   ├── test_events.py
+│   ├── test_metrics.py
+│   └── test_strategy.py
 ├── main.py
 └── README.md
 ```
@@ -154,14 +176,13 @@ ruff check .
 
 ## Test status
 
-The project currently has 73 passing tests covering order validation, 
-order-book behaviour, matching, FIFO priority, account balances, reservations, 
-settlement, cancellation release, rollback and exchange integration.
-
+The project currently has 83 passing tests covering order validation,
+order-book behaviour, matching, FIFO priority, account balances,
+reservations, settlement, cancellation release, rollback, exchange
+integration, market events, strategies, backtesting and performance metrics.
 
 ## Planned development
 
-- Stage 5: Event-driven strategies and backtesting
 - Stage 6: Evaluation dashboard
 - Stage 7: Fees, slippage, latency and realistic execution
 - Stage 8: Optional C++ performance extension
