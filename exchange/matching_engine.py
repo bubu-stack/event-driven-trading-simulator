@@ -4,6 +4,7 @@ from decimal import Decimal
 
 from exchange.order import Order, OrderStatus, OrderType, Side
 from exchange.order_book import LimitOrderBook
+from risk.slippage import PercentageSlippageModel, SlippageModel
 
 
 def _utc_now() -> datetime:
@@ -49,8 +50,17 @@ class Trade:
 
 
 class MatchingEngine:
-    def __init__(self, book: LimitOrderBook) -> None:
+    def __init__(
+            self,
+            book: LimitOrderBook,
+            slippage_model: SlippageModel | None = None,
+    ) -> None:
         self.book = book
+        self.slippage_model = (
+            slippage_model
+            if slippage_model is not None
+            else PercentageSlippageModel()
+        )
         self._trade_number = 1
 
     def process_order(self, incoming_order: Order) -> tuple[Trade, ...]:
@@ -79,7 +89,25 @@ class MatchingEngine:
                 resting_order.remaining_quantity,
             )
 
-            execution_price = resting_order.price
+            reference_price = resting_order.price
+
+            if reference_price is None:
+                break
+
+            execution_price = self.slippage_model.adjust_price(
+                side=incoming_order.side,
+                price=reference_price,
+            )
+
+            if incoming_order.price is None:
+                break
+
+            if incoming_order.side is Side.BUY:
+                if execution_price > incoming_order.price:
+                    break
+            else:
+                if execution_price < incoming_order.price:
+                    break
 
             incoming_order.record_fill(execution_quantity)
             resting_order.record_fill(execution_quantity)
