@@ -2,12 +2,16 @@ from dataclasses import dataclass, field
 from decimal import Decimal
 
 from exchange.order import Order, OrderStatus, OrderType, Side
+from risk.fees import FeeModel, PercentageFeeModel
 
 
 @dataclass
 class Account:
     cash_balance: Decimal
     positions: dict[str, int] = field(default_factory=dict)
+    fee_model: FeeModel = field(default_factory=PercentageFeeModel)
+    fees_paid: Decimal = Decimal(0)
+
 
     _cash_reservations: dict[str, Decimal] = field(
         default_factory=dict,
@@ -26,6 +30,9 @@ class Account:
 
         if any(quantity < 0 for quantity in self.positions.values()):
             raise ValueError("Positions cannot be negative.")
+
+        if self.fees_paid < 0:
+            raise ValueError("Fees paid cannot be negative.")
 
     @property
     def reserved_cash(self) -> Decimal:
@@ -70,7 +77,13 @@ class Account:
             if order.price is None:
                 raise ValueError("Limit buy order must have a price.")
 
-            required_cash = order.price * quantity
+            estimated_fee = self.fee_model.calculate(
+                side=order.side,
+                price=order.price,
+                quantity=quantity,
+            )
+
+            required_cash = order.price * quantity + estimated_fee
 
             if required_cash > self.available_cash:
                 raise ValueError("Insufficient available cash.")
@@ -125,16 +138,29 @@ class Account:
                     "Buy execution price cannot exceed the limit price."
                 )
 
-            reserved_for_fill = order.price * quantity
+            reserved_fee = self.fee_model.calculate(
+                side=order.side,
+                price=order.price,
+                quantity=quantity,
+            )
+
+            reserved_for_fill = order.price * quantity + reserved_fee
 
             if reserved_for_fill > reserved_cash:
                 raise ValueError(
                     "Fill quantity exceeds the reserved buy quantity."
                 )
 
-            actual_cost = execution_price * quantity
+            fee = self.fee_model.calculate(
+                side=order.side,
+                price=execution_price,
+                quantity=quantity,
+            )
+
+            actual_cost = execution_price * quantity + fee
 
             self.cash_balance -= actual_cost
+            self.fees_paid += fee
             self.positions[order.symbol] = (
                 self.position(order.symbol) + quantity
             )
@@ -173,12 +199,19 @@ class Account:
         if quantity > self.position(order.symbol):
             raise ValueError("Fill quantity exceeds the current position.")
 
-        actual_proceeds = execution_price * quantity
+        fee = self.fee_model.calculate(
+            side=order.side,
+            price=execution_price,
+            quantity=quantity,
+        )
+
+        actual_proceeds = execution_price * quantity - fee
 
         self.positions[order.symbol] = (
             self.position(order.symbol) - quantity
         )
         self.cash_balance += actual_proceeds
+        self.fees_paid += fee
 
         remaining_reserved_quantity = reserved_quantity - quantity
 
