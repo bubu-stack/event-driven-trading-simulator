@@ -1,11 +1,13 @@
 # Event-Driven Trading Simulator
 
-A Python-based electronic market simulator under development. Stage 1
-implements a validated order lifecycle, Stage 2 adds a limit order book with
-price levels and market-depth snapshots, and Stage 3 adds price-time-priority
-matching and trade records. Stage 4 adds pre-trade risk controls, portfolio 
-accounting and immediate trade settlement. Stage 5 adds event-driven market events, 
-reusable trading strategies, backtesting and portfolio-performance metrics.
+A Python-based electronic market simulator under development. Stage 1 implements
+a validated order lifecycle, Stage 2 adds a limit order book with price levels
+and market-depth snapshots, and Stage 3 adds price-time-priority matching and
+trade records. Stage 4 adds pre-trade risk controls, portfolio accounting and
+immediate trade settlement. Stage 5 adds event-driven market events, reusable
+trading strategies, backtesting and portfolio-performance metrics. Stage 6 adds
+a read-only evaluation dashboard with a self-contained HTML report. Stage 7 adds
+configurable trading fees, execution slippage and latency-aware trade timestamps.
 
 ## Project objective
 
@@ -99,6 +101,16 @@ stock-price predictions.
 - Current position reporting
 - Automated dashboard tests
 
+### Stage 7: Fees, slippage, latency and realistic execution
+
+- Configurable fee models
+- Fee-aware cash reservations and settlement
+- Configurable percentage-based execution slippage
+- Limit-price protection during slippage-adjusted matching
+- Configurable deterministic execution latency
+- Latency-adjusted trade timestamps
+- Automated unit and integration tests
+
 ## Order lifecycle
 
 An order begins with the `NEW` status.
@@ -124,8 +136,9 @@ and cancellation releases. Trading fees remain planned for Stage 7.
 ```text
 Hedge/
 ├── backtest/
-│   ├── backtest/
 │   ├── __init__.py
+│   ├── backtest/
+│   ├── dashboard.py
 │   ├── engine.py
 │   ├── events.py
 │   └── metrics.py
@@ -138,22 +151,36 @@ Hedge/
 ├── risk/
 │   ├── __init__.py
 │   ├── account.py
-│   └── risk_manager.py
+│   ├── fees.py
+│   ├── latency.py
+│   ├── risk_manager.py
+│   └── slippage.py
 ├── strategies/
 │   ├── __init__.py
 │   └── buy_and_hold.py
 ├── tests/
 │   ├── __init__.py
 │   ├── test_account.py
+│   ├── test_backtest_engine.py
+│   ├── test_dashboard.py
+│   ├── test_events.py
 │   ├── test_exchange.py
+│   ├── test_fee_settlement.py
+│   ├── test_fees.py
+│   ├── test_latency.py
+│   ├── test_latency_matching.py
 │   ├── test_matching_engine.py
+│   ├── test_metrics.py
 │   ├── test_order.py
 │   ├── test_order_book.py
 │   ├── test_risk_manager.py
-│   ├── test_backtest_engine.py
-│   ├── test_events.py
-│   ├── test_metrics.py
+│   ├── test_slippage.py
+│   ├── test_slippage_matching.py
 │   └── test_strategy.py
+├── docs/
+│   └── assets/
+│       └── evaluation-dashboard.png
+├── generate_dashboard.py
 ├── main.py
 └── README.md
 ```
@@ -185,14 +212,15 @@ ruff check .
 
 ## Test status
 
-The project currently has 86 passing tests covering order validation, order-book
-behaviour, matching, FIFO priority, account balances, reservations, settlement, 
-cancellation release, rollback, exchange integration, event-driven backtesting, 
-portfolio metrics and dashboard rendering.
+The project currently has 110 passing tests covering order validation,
+order-book behaviour, price-time matching, FIFO priority, account balances,
+reservations, fee-aware settlement, cancellation release, rollback, exchange
+integration, execution slippage, latency-aware trade timestamps, event-driven
+backtesting, portfolio metrics and dashboard rendering.
 
 ## Evaluation dashboard
 
-Stage 6 adds a read-only evaluation layer that converts backtest results into a 
+Stage 6 adds a read-only evaluation layer that converts backtest results into a
 self-contained HTML report.
 
 The dashboard displays:
@@ -204,16 +232,20 @@ The dashboard displays:
 - holdings value
 - current positions
 
+The dashboard is implemented in `backtest/dashboard.py`.
+
 Generate the dashboard with:
 
 ```powershell
 python generate_dashboard.py
 ```
+
 ![Backtest evaluation dashboard](docs/assets/evaluation-dashboard.png)
+
+Automated dashboard tests are provided in `tests/test_dashboard.py`.
 
 ## Planned development
 
-- Stage 7: Fees, slippage, latency and realistic execution
 - Stage 8: Optional C++ performance extension
 - Stage 9: Optional data or machine-learning extension
 
