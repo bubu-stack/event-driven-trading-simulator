@@ -4,6 +4,7 @@ from decimal import Decimal
 
 from exchange.order import Order, OrderStatus, OrderType, Side
 from exchange.order_book import LimitOrderBook
+from risk.latency import FixedLatencyModel, LatencyModel
 from risk.slippage import PercentageSlippageModel, SlippageModel
 
 
@@ -54,12 +55,18 @@ class MatchingEngine:
             self,
             book: LimitOrderBook,
             slippage_model: SlippageModel | None = None,
+            latency_model: LatencyModel | None = None,
     ) -> None:
         self.book = book
         self.slippage_model = (
             slippage_model
             if slippage_model is not None
             else PercentageSlippageModel()
+        )
+        self.latency_model = (
+            latency_model
+            if latency_model is not None
+            else FixedLatencyModel()
         )
         self._trade_number = 1
 
@@ -128,7 +135,10 @@ class MatchingEngine:
                     ),
                     quantity=execution_quantity,
                     price=execution_price,
+                    timestamp=self.latency_model.execution_timestamp(
+                    now=_utc_now(),
                 )
+            )
             )
 
             self._trade_number += 1
