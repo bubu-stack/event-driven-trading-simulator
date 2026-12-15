@@ -8,6 +8,8 @@ immediate trade settlement. Stage 5 adds event-driven market events, reusable
 trading strategies, backtesting and portfolio-performance metrics. Stage 6 adds
 a read-only evaluation dashboard with a self-contained HTML report. Stage 7 adds
 configurable trading fees, execution slippage and latency-aware trade timestamps.
+Stage 8 adds an optional C++ matching hot path, a Python `ctypes` bridge,
+performance benchmarking and parity tests.
 
 ## Project objective
 
@@ -111,6 +113,15 @@ stock-price predictions.
 - Latency-adjusted trade timestamps
 - Automated unit and integration tests
 
+### Stage 8: Optional C++ matching performance extension
+
+- Added a standalone C++ matching hot path in `cpp/matching_core.cpp`.
+- Added Python `ctypes` integration through `benchmarks/benchmark_cpp.py`.
+- Added parity tests covering partial, exact, and non-crossing matches.
+- On the local benchmark, C++ was approximately 63× faster than the equivalent Python loop for 100,000 primitive comparisons.
+- This benchmark measures only the isolated matching calculation; the full Python `MatchingEngine` remains responsible for order objects, risk, fees, slippage, and latency.
+- The generated DLL is intentionally ignored and must be built locally.
+
 ## Order lifecycle
 
 An order begins with the `NEW` status.
@@ -121,15 +132,15 @@ cancelled, causing it to become `CANCELLED`.
 
 ## Matching behaviour
 A buy limit order matches a sell order when the buy price is greater than or equal
-to the best available ask. A sell limit order matches a buy order when the sell 
+to the best available ask. A sell limit order matches a buy order when the sell
 price is less than or equal to the best available bid.
-Trades execute at the resting order's price. Better prices are matched first, 
+Trades execute at the resting order's price. Better prices are matched first,
 followed by FIFO order priority when multiple orders have the same price.
 If a limit order is only partially matched, its remaining quantity rests in the order book.
 
-The matching engine itself only creates trades and updates order state. 
-Stage 4's risk and exchange layers manage cash balances, reservations, settlement 
-and cancellation releases. Trading fees remain planned for Stage 7.
+The matching engine itself only creates trades and updates order state.
+Stage 4's risk and exchange layers manage cash balances, reservations, settlement
+and cancellation releases. Trading fees, slippage and latency are implemented in Stage 7.
 
 ## Project structure
 
@@ -142,6 +153,13 @@ Hedge/
 │   ├── engine.py
 │   ├── events.py
 │   └── metrics.py
+├── benchmarks/
+│   └── benchmark_cpp.py
+├── cpp/
+│   └── matching_core.cpp
+├── docs/
+│   └── assets/
+│       └── evaluation-dashboard.png
 ├── exchange/
 │   ├── __init__.py
 │   ├── exchange.py
@@ -162,6 +180,7 @@ Hedge/
 │   ├── __init__.py
 │   ├── test_account.py
 │   ├── test_backtest_engine.py
+│   ├── test_cpp_matching.py
 │   ├── test_dashboard.py
 │   ├── test_events.py
 │   ├── test_exchange.py
@@ -177,9 +196,6 @@ Hedge/
 │   ├── test_slippage.py
 │   ├── test_slippage_matching.py
 │   └── test_strategy.py
-├── docs/
-│   └── assets/
-│       └── evaluation-dashboard.png
 ├── generate_dashboard.py
 ├── main.py
 └── README.md
@@ -191,6 +207,23 @@ Hedge/
 - Python 3.13
 - pytest
 - Ruff
+- C++17-capable compiler, such as MinGW g++
+
+## Build the optional C++ extension
+
+Build the local DLL with:
+
+```powershell
+g++ -shared -O3 -static-libgcc -static-libstdc++ `
+    -o cpp\matching_core.dll `
+    cpp\matching_core.cpp
+```
+
+Run the C++ benchmark with:
+
+```powershell
+python -m benchmarks.benchmark_cpp
+```
 
 ## Run the demonstration
 
@@ -212,11 +245,11 @@ ruff check .
 
 ## Test status
 
-The project currently has 110 passing tests covering order validation,
-order-book behaviour, price-time matching, FIFO priority, account balances,
-reservations, fee-aware settlement, cancellation release, rollback, exchange
-integration, execution slippage, latency-aware trade timestamps, event-driven
-backtesting, portfolio metrics and dashboard rendering.
+The project currently has 113 passing tests covering order validation, order-book
+behaviour, price-time matching, FIFO priority, account balances, reservations,
+fee-aware settlement, cancellation release, rollback, exchange integration, execution
+slippage, latency-aware trade timestamps, event-driven backtesting, portfolio metrics,
+dashboard rendering and C++ matching parity.
 
 ## Evaluation dashboard
 
@@ -246,7 +279,6 @@ Automated dashboard tests are provided in `tests/test_dashboard.py`.
 
 ## Planned development
 
-- Stage 8: Optional C++ performance extension
 - Stage 9: Optional data or machine-learning extension
 
 ## Disclaimer
