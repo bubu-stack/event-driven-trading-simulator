@@ -1,6 +1,7 @@
 # Event-Driven Trading Simulator
 
-A Python-based electronic market simulator under development. Stage 1 implements
+A Python-based electronic market simulator designed to explore the
+software-engineering principles behind electronic trading systems. Stage 1 implements
 a validated order lifecycle, Stage 2 adds a limit order book with price levels
 and market-depth snapshots, and Stage 3 adds price-time-priority matching and
 trade records. Stage 4 adds pre-trade risk controls, portfolio accounting and
@@ -9,7 +10,9 @@ trading strategies, backtesting and portfolio-performance metrics. Stage 6 adds
 a read-only evaluation dashboard with a self-contained HTML report. Stage 7 adds
 configurable trading fees, execution slippage and latency-aware trade timestamps.
 Stage 8 adds an optional C++ matching hot path, a Python `ctypes` bridge,
-performance benchmarking and parity tests.
+performance benchmarking and parity tests. The simulator also includes a
+machine-learning extension that extracts numerical features from historical market
+bars and trains a price-direction model using scikit-learn.
 
 ## Project objective
 
@@ -122,6 +125,25 @@ stock-price predictions.
 - This benchmark measures only the isolated matching calculation; the full Python `MatchingEngine` remains responsible for order objects, risk, fees, slippage, and latency.
 - The generated DLL is intentionally ignored and must be built locally.
 
+### Stage 9: Machine-Learning Extension — Completed
+
+The project now includes a deterministic machine-learning extension for predicting
+the direction of the next market bar.
+
+Completed components:
+
+- OHLCV feature extraction from `MarketBar` data
+- close-to-open return feature
+- high-low range relative to open
+- trading volume feature
+- next-bar price-direction target generation
+- logistic-regression model wrapper using scikit-learn
+- training and prediction pipeline
+- CSV-to-ML pipeline integration test
+
+The implementation is documented in the
+[Machine-Learning Extension](#machine-learning-extension) section below.
+
 ## Order lifecycle
 
 An order begins with the `NEW` status.
@@ -148,10 +170,10 @@ and cancellation releases. Trading fees, slippage and latency are implemented in
 Hedge/
 ├── backtest/
 │   ├── __init__.py
-│   ├── backtest/
 │   ├── dashboard.py
 │   ├── engine.py
 │   ├── events.py
+│   ├── historical.py
 │   └── metrics.py
 ├── benchmarks/
 │   └── benchmark_cpp.py
@@ -166,6 +188,12 @@ Hedge/
 │   ├── matching_engine.py
 │   ├── order.py
 │   └── order_book.py
+├── ml/
+│   ├── __init__.py
+│   ├── features.py
+│   ├── dataset.py
+│   ├── price_direction.py
+│   └── pipeline.py
 ├── risk/
 │   ├── __init__.py
 │   ├── account.py
@@ -175,23 +203,35 @@ Hedge/
 │   └── slippage.py
 ├── strategies/
 │   ├── __init__.py
-│   └── buy_and_hold.py
+│   ├── base.py
+│   ├── buy_and_hold.py
+│   └── moving_average.py
 ├── tests/
 │   ├── __init__.py
 │   ├── test_account.py
 │   ├── test_backtest_engine.py
 │   ├── test_cpp_matching.py
+│   ├── test_csv_ml_pipeline.py
 │   ├── test_dashboard.py
+│   ├── test_dataset.py
 │   ├── test_events.py
 │   ├── test_exchange.py
+│   ├── test_features.py
 │   ├── test_fee_settlement.py
 │   ├── test_fees.py
+│   ├── test_historical.py
+│   ├── test_historical_moving_average.py
 │   ├── test_latency.py
 │   ├── test_latency_matching.py
+│   ├── test_loader.py
 │   ├── test_matching_engine.py
 │   ├── test_metrics.py
+│   ├── test_ml_pipeline.py
+│   ├── test_moving_average.py
 │   ├── test_order.py
 │   ├── test_order_book.py
+│   ├── test_price_direction.py
+│   ├── test_replay.py
 │   ├── test_risk_manager.py
 │   ├── test_slippage.py
 │   ├── test_slippage_matching.py
@@ -204,10 +244,11 @@ Hedge/
 
 ## Requirements
 
-- Python 3.13
+- Python 3.13 or later
 - pytest
 - Ruff
 - C++17-capable compiler, such as MinGW g++
+- scikit-learn 1.10.0
 
 ## Build the optional C++ extension
 
@@ -243,13 +284,66 @@ pytest -v
 ruff check .
 ```
 
+## Machine-Learning Extension
+
+The project includes a small price-direction modelling pipeline built with
+scikit-learn.
+
+### Pipeline
+
+1. Load historical OHLCV data from CSV.
+2. Convert each market bar into numerical features:
+   - close-to-open return
+   - high-low range relative to open
+   - trading volume
+3. Label each bar according to whether the next bar closes higher.
+4. Train a logistic-regression price-direction model.
+5. Produce a binary prediction:
+   - `1`: predicted upward movement
+   - `0`: predicted downward or unchanged movement
+
+### Components
+
+The pipeline components are:
+
+- `ml/features.py` — market-bar feature extraction
+- `ml/dataset.py` — feature and target construction
+- `ml/price_direction.py` — scikit-learn model wrapper
+- `ml/pipeline.py` — training and prediction orchestration
+
+### Integration
+
+The CSV integration test demonstrates the complete flow:
+
+```text
+CSV file
+   ↓
+MarketBar objects
+   ↓
+Numerical features and targets
+   ↓
+Logistic-regression model
+   ↓
+Price-direction prediction
+```
+
+### Scope and limitation
+
+The included CSV file is a small functional fixture used to test the complete
+data-to-model pipeline. It is not large enough to evaluate predictive
+performance or support real trading conclusions. Meaningful evaluation would
+require a larger historical dataset, time-aware train/test splitting, and
+metrics such as accuracy, precision, recall, and a confusion matrix.
+
 ## Test status
 
-The project currently has 113 passing tests covering order validation, order-book
+The project currently has 134 passing tests covering order validation, order-book
 behaviour, price-time matching, FIFO priority, account balances, reservations,
-fee-aware settlement, cancellation release, rollback, exchange integration, execution
-slippage, latency-aware trade timestamps, event-driven backtesting, portfolio metrics,
-dashboard rendering and C++ matching parity.
+fee-aware settlement, cancellation release, rollback, exchange integration,
+execution slippage, latency-aware trade timestamps, event-driven backtesting,
+portfolio metrics, dashboard rendering, C++ matching parity, market-bar feature
+extraction, dataset construction, price-direction modelling and CSV-to-ML
+integration.
 
 ## Evaluation dashboard
 
@@ -277,9 +371,19 @@ python generate_dashboard.py
 
 Automated dashboard tests are provided in `tests/test_dashboard.py`.
 
-## Planned development
+The machine-learning extension is a separate modelling experiment and is not
+currently used by the evaluation dashboard.
 
-- Stage 9: Optional data or machine-learning extension
+## Future Work
+
+Possible future improvements include:
+
+- expanding the historical market dataset
+- adding time-aware model evaluation
+- comparing multiple classification models
+- adding precision, recall, and confusion-matrix reporting
+- integrating model predictions with a paper-trading strategy
+- adding model persistence and retraining workflows
 
 ## Disclaimer
 
